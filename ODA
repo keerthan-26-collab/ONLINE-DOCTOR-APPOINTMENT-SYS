@@ -1,0 +1,596 @@
+import javax.swing.*;
+import javax.swing.border.AbstractBorder;
+import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import java.awt.*;
+import java.awt.event.*;
+import java.awt.image.BufferedImage;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+
+public class DoctorAppointmentSystem extends JFrame {
+
+    private static final String[] APPT_COLUMNS =
+            {"ID", "Patient Name", "Age", "Contact", "Doctor", "Date", "Time", "Status", "Symptoms"};
+
+    private DefaultTableModel apptModel = new DefaultTableModel(APPT_COLUMNS, 0){
+        @Override public boolean isCellEditable(int r, int c){ return false; }
+    };
+
+    private final Color BG = new Color(18,20,24);
+    private final Color PANEL = new Color(28,31,36);
+    private final Color CARD = new Color(40,44,52);
+    private final Color ACCENT = new Color(0,150,200);
+    private final Color LIGHT = Color.WHITE;
+    private final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 36);
+    private final Font BUTTON_FONT = new Font("SansSerif", Font.BOLD, 20);
+    private final Font CARD_TITLE = new Font("SansSerif", Font.BOLD, 18);
+    private final Font CARD_SUB = new Font("SansSerif", Font.ITALIC, 13);
+
+    private final Doctor[] DOCTORS = new Doctor[]{
+            new Doctor("Dr. A. Kumar","General Physician","10 Years","MBBS, MD (AIIMS)"),
+            new Doctor("Dr. S. Mehta","Pediatrician","8 Years","MBBS, DCH"),
+            new Doctor("Dr. R. Iyer","Orthopedic Surgeon","12 Years","MBBS, MS Ortho"),
+            new Doctor("Dr. L. Das","Cardiologist","15 Years","MBBS, DM Cardiology"),
+            new Doctor("Dr. T. Verma","Neurologist","9 Years","MBBS, DM Neurology"),
+            new Doctor("Dr. K. Sharma","Dermatologist","7 Years","MBBS, MD Dermatology"),
+            new Doctor("Dr. N. Gupta","ENT Specialist","11 Years","MBBS, MS ENT"),
+            new Doctor("Dr. P. Roy","Gynecologist","10 Years","MBBS, MS Obstetrics")
+    };
+
+    public DoctorAppointmentSystem(){
+        super("Healthcare Doctor Appointment System");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(1100,700);
+        setLocationRelativeTo(null);
+        getContentPane().setBackground(BG);
+        initLoginPage();
+    }
+
+    // ---------------- Login Page ----------------
+    private void initLoginPage(){
+        getContentPane().removeAll();
+        JPanel root = new JPanel(new GridBagLayout());
+        root.setOpaque(false);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12,12,12,12);
+
+        JPanel card = new RoundedPanel(15, PANEL);
+        card.setLayout(new GridBagLayout());
+        GridBagConstraints c2 = new GridBagConstraints();
+        c2.insets = new Insets(10,10,10,10);
+        c2.gridx=0; c2.gridy=0; c2.gridwidth=2;
+
+        JLabel title = new JLabel("Healthcare Doctor Appointment System", SwingConstants.CENTER);
+        title.setForeground(LIGHT); title.setFont(TITLE_FONT);
+        card.add(title,c2);
+
+        JLabel lblUser = new JLabel("Username:"); lblUser.setForeground(LIGHT); lblUser.setFont(new Font("SansSerif",Font.BOLD,16));
+        c2.gridy=1; c2.gridwidth=1; card.add(lblUser,c2);
+        JTextField tfUser = new JTextField(15);
+        c2.gridx=1; card.add(tfUser,c2);
+
+        JLabel lblPass = new JLabel("Password:"); lblPass.setForeground(LIGHT); lblPass.setFont(new Font("SansSerif",Font.BOLD,16));
+        c2.gridx=0; c2.gridy=2; card.add(lblPass,c2);
+        JPasswordField pfPass = new JPasswordField(15);
+        c2.gridx=1; card.add(pfPass,c2);
+
+        JButton btnLogin = new JButton("Login"); btnLogin.setBackground(ACCENT); btnLogin.setForeground(Color.WHITE); btnLogin.setFocusPainted(false);
+        c2.gridx=0; c2.gridy=3; c2.gridwidth=2;
+        card.add(btnLogin,c2);
+
+        root.add(card);
+        add(root); revalidate(); repaint();
+
+        btnLogin.addActionListener(e->{
+            String user = tfUser.getText().trim();
+            String pass = new String(pfPass.getPassword()).trim();
+            if(user.equals("admin") && pass.equals("admin123")){
+                initHomePage();
+            } else {
+                JOptionPane.showMessageDialog(this,"Invalid username or password!");
+            }
+        });
+    }
+
+    // ---------------- Home Page ----------------
+    private void initHomePage(){
+        getContentPane().removeAll();
+        JPanel root = new JPanel(new BorderLayout(20,20));
+        root.setOpaque(false);
+        root.setBorder(BorderFactory.createEmptyBorder(20,20,20,20));
+
+        // Header
+        JPanel header = new RoundedPanel(18, PANEL);
+        header.setLayout(new BorderLayout());
+        header.setBorder(BorderFactory.createEmptyBorder(18,18,18,18));
+        JLabel title = new JLabel("DOCTOR APPOINTMENT SYSTEM",SwingConstants.CENTER);
+        title.setForeground(LIGHT); title.setFont(TITLE_FONT);
+        header.add(title,BorderLayout.CENTER);
+        root.add(header, BorderLayout.NORTH);
+
+        // Center Buttons
+        JPanel center = new RoundedPanel(15,CARD);
+        center.setLayout(new GridLayout(2,2,30,30));
+        center.setBorder(BorderFactory.createEmptyBorder(50,50,50,50));
+
+        JButton btnDoctors = bigStyledButton("Doctor Details", ACCENT);
+        JButton btnBook = bigStyledButton("Book Appointment", new Color(60,180,120));
+        JButton btnCancel = bigStyledButton("Cancel Appointment", new Color(220,80,80));
+        JButton btnAccept = bigStyledButton("Accept Appointment", new Color(100,150,250));
+
+        center.add(btnDoctors); center.add(btnBook);
+        center.add(btnCancel); center.add(btnAccept);
+
+        root.add(center, BorderLayout.CENTER);
+        add(root); revalidate(); repaint();
+
+        btnDoctors.addActionListener(e->openDoctorDetailsPage());
+        btnBook.addActionListener(e->openBookingPage());
+        btnCancel.addActionListener(e->openCancellingPage());
+        btnAccept.addActionListener(e->openAcceptPage());
+    }
+
+    private JButton bigStyledButton(String text, Color bgColor){
+        JButton b = new JButton(text);
+        b.setFont(BUTTON_FONT); b.setBackground(bgColor); b.setForeground(Color.WHITE);
+        b.setFocusPainted(false);
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        b.addMouseListener(new MouseAdapter(){
+            public void mouseEntered(MouseEvent e){ b.setBackground(brighten(bgColor,0.15f)); }
+            public void mouseExited(MouseEvent e){ b.setBackground(bgColor);}
+        });
+        return b;
+    }
+
+    // ---------------- Doctor Page ----------------
+    private void openDoctorDetailsPage(){
+        JFrame f = new JFrame("Doctor Details");
+        f.setSize(1000,620); f.setLocationRelativeTo(this); f.getContentPane().setBackground(BG);
+
+        JPanel root = new RoundedPanel(12,PANEL);
+        root.setLayout(new BorderLayout(14,14));
+        root.setBorder(BorderFactory.createEmptyBorder(16,16,16,16));
+
+        JLabel heading = new JLabel("Meet Our Doctors",SwingConstants.LEFT);
+        heading.setForeground(LIGHT); heading.setFont(new Font("SansSerif",Font.BOLD,22));
+        root.add(heading,BorderLayout.NORTH);
+
+        JPanel cardsWrap = new JPanel(); cardsWrap.setOpaque(false);
+        cardsWrap.setLayout(new GridBagLayout()); GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12,12,12,12); gbc.fill = GridBagConstraints.BOTH;
+
+        int cols = 2; int i=0;
+        for(Doctor d : DOCTORS){
+            JPanel card = createDoctorCard(d);
+            gbc.gridx = i%cols; gbc.gridy = i/cols; gbc.weightx=0.5; gbc.weighty=0.0;
+            cardsWrap.add(card,gbc); i++;
+        }
+
+        gbc.gridx=0; gbc.gridy=(DOCTORS.length+1)/cols+1; gbc.weighty=1.0;
+        cardsWrap.add(Box.createGlue(),gbc);
+
+        JScrollPane scroll = new JScrollPane(cardsWrap);
+        scroll.setBorder(null); scroll.getViewport().setBackground(new Color(0,0,0,0));
+        root.add(scroll,BorderLayout.CENTER);
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT)); bottom.setOpaque(false);
+        JButton btnBack = new JButton("Back to Home"); btnBack.setBackground(ACCENT); btnBack.setForeground(Color.WHITE);
+        btnBack.setFocusPainted(false); bottom.add(btnBack); root.add(bottom,BorderLayout.SOUTH);
+
+        f.add(root); f.setVisible(true);
+        btnBack.addActionListener(e->f.dispose());
+    }
+
+    private JPanel createDoctorCard(Doctor d){
+        JPanel card = new RoundedPanel(12,new Color(36,40,47)); card.setPreferredSize(new Dimension(420,140));
+        card.setLayout(new BorderLayout(12,12)); card.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
+
+        JLabel avatar = new JLabel(createAvatarIcon(getInitials(d.name), inferColorFromName(d.name), 84));
+        avatar.setBorder(BorderFactory.createEmptyBorder(4,4,4,4)); card.add(avatar,BorderLayout.WEST);
+
+        JPanel center = new JPanel(); center.setOpaque(false); center.setLayout(new BoxLayout(center,BoxLayout.Y_AXIS));
+        JLabel name = new JLabel(d.name); name.setForeground(LIGHT); name.setFont(CARD_TITLE);
+        JLabel spec = new JLabel(d.specialization+" • "+d.experience); spec.setForeground(new Color(200,200,200)); spec.setFont(CARD_SUB);
+        JTextArea cert = new JTextArea(d.certifications); cert.setOpaque(false); cert.setForeground(new Color(180,180,180)); cert.setFont(new Font("SansSerif",Font.PLAIN,12));
+        cert.setEditable(false); cert.setLineWrap(true); cert.setWrapStyleWord(true);
+
+        center.add(name); center.add(Box.createRigidArea(new Dimension(0,6))); center.add(spec); center.add(Box.createVerticalGlue()); center.add(cert);
+        card.add(center,BorderLayout.CENTER);
+
+        JPanel right = new JPanel(new BorderLayout()); right.setOpaque(false);
+        JLabel years = new JLabel(d.experience,SwingConstants.RIGHT); years.setForeground(new Color(160,220,255)); years.setFont(new Font("SansSerif",Font.BOLD,14));
+        right.add(years,BorderLayout.NORTH);
+        JButton btnView = new JButton("View"); btnView.setBackground(new Color(80,120,140)); btnView.setForeground(Color.WHITE); btnView.setFocusPainted(false); btnView.setEnabled(false);
+        right.add(btnView,BorderLayout.SOUTH);
+        card.add(right,BorderLayout.EAST);
+
+        return card;
+    }
+
+    // ---------------- Booking Page (REDESIGNED) ----------------
+  private void openBookingPage() {
+    JFrame f = new JFrame("Appointment Booking");
+    f.setSize(1100, 650);
+    f.setLocationRelativeTo(this);
+    f.getContentPane().setBackground(BG);
+
+    JPanel main = new RoundedPanel(16, PANEL);
+    main.setLayout(new BorderLayout(16, 16));
+    main.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+    // ---------------- Header ----------------
+    JPanel header = new JPanel(new BorderLayout());
+    header.setOpaque(false);
+    JLabel title = new JLabel("Create New Appointment");
+    title.setForeground(LIGHT);
+    title.setFont(new Font("SansSerif", Font.BOLD, 24));
+    JLabel sub = new JLabel("Fill patient details and view upcoming appointments.", SwingConstants.RIGHT);
+    sub.setForeground(new Color(180, 180, 180));
+    header.add(title, BorderLayout.WEST);
+    header.add(sub, BorderLayout.EAST);
+    main.add(header, BorderLayout.NORTH);
+
+    // ---------------- Left Form ----------------
+    JPanel formPanel = new RoundedPanel(14, CARD);
+    formPanel.setLayout(new GridBagLayout());
+    formPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(10, 10, 10, 10);
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    gbc.anchor = GridBagConstraints.WEST;
+
+    JLabel lblName = new JLabel("Patient Name:"); lblName.setForeground(LIGHT);
+    JLabel lblAge = new JLabel("Age:"); lblAge.setForeground(LIGHT);
+    JLabel lblContact = new JLabel("Contact:"); lblContact.setForeground(LIGHT);
+    JLabel lblDoctor = new JLabel("Doctor:"); lblDoctor.setForeground(LIGHT);
+    JLabel lblDate = new JLabel("Date:"); lblDate.setForeground(LIGHT);
+    JLabel lblTime = new JLabel("Time Slot:"); lblTime.setForeground(LIGHT);
+    JLabel lblSymptoms = new JLabel("Symptoms / Notes:"); lblSymptoms.setForeground(LIGHT);
+
+    JTextField tfName = new JTextField(18);
+    JSpinner spAge = new JSpinner(new SpinnerNumberModel(30, 0, 120, 1));
+    JTextField tfContact = new JTextField(14);
+    JComboBox<String> cbDoctor = new JComboBox<>(getDoctorNames());
+    JSpinner spDate = new JSpinner(new SpinnerDateModel(new Date(), null, null, java.util.Calendar.DAY_OF_MONTH));
+    spDate.setEditor(new JSpinner.DateEditor(spDate, "yyyy-MM-dd"));
+    JComboBox<String> cbTime = new JComboBox<>(new String[]{
+            "09:00 - 09:30","09:30 - 10:00","10:00 - 10:30","10:30 - 11:00",
+            "11:00 - 11:30","11:30 - 12:00","14:00 - 14:30","14:30 - 15:00"});
+    JTextArea taSymptoms = new JTextArea(5,16); taSymptoms.setLineWrap(true); taSymptoms.setWrapStyleWord(true);
+    JScrollPane spSym = new JScrollPane(taSymptoms);
+
+    int row = 0;
+    gbc.gridx=0; gbc.gridy=row; formPanel.add(lblName,gbc); gbc.gridx=1; formPanel.add(tfName,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblAge,gbc); gbc.gridx=1; formPanel.add(spAge,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblContact,gbc); gbc.gridx=1; formPanel.add(tfContact,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblDoctor,gbc); gbc.gridx=1; formPanel.add(cbDoctor,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblDate,gbc); gbc.gridx=1; formPanel.add(spDate,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblTime,gbc); gbc.gridx=1; formPanel.add(cbTime,gbc);
+    row++; gbc.gridx=0; gbc.gridy=row; formPanel.add(lblSymptoms,gbc); gbc.gridx=1; formPanel.add(spSym,gbc);
+
+    row++; gbc.gridx=1; gbc.gridy=row; gbc.anchor = GridBagConstraints.EAST;
+    JButton btnBook = new JButton("\u2714 Book Appointment");
+    btnBook.setFont(new Font("SansSerif", Font.BOLD, 14));
+    btnBook.setBackground(ACCENT); btnBook.setForeground(Color.WHITE); btnBook.setFocusPainted(false);
+    formPanel.add(btnBook, gbc);
+
+    main.add(formPanel, BorderLayout.WEST);
+
+    // ---------------- Right Table ----------------
+    JPanel tablePanel = new RoundedPanel(14, new Color(33,36,42));
+    tablePanel.setLayout(new BorderLayout(12,12));
+    tablePanel.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
+    JLabel listTitle = new JLabel("Upcoming Appointments");
+    listTitle.setForeground(LIGHT); listTitle.setFont(new Font("SansSerif", Font.BOLD, 16));
+    tablePanel.add(listTitle, BorderLayout.NORTH);
+
+    JTable table = new JTable(apptModel);
+    styleAppointmentTable(table); // your existing method
+    JScrollPane tableScroll = new JScrollPane(table);
+    tableScroll.setBorder(BorderFactory.createEmptyBorder());
+    tablePanel.add(tableScroll, BorderLayout.CENTER);
+
+    JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+    bottom.setOpaque(false);
+    JButton btnBack = new JButton("Back");
+    btnBack.setBackground(new Color(100,100,100)); btnBack.setForeground(Color.WHITE); bottom.add(btnBack);
+    tablePanel.add(bottom, BorderLayout.SOUTH);
+
+    main.add(tablePanel, BorderLayout.CENTER);
+
+    f.add(main); f.setVisible(true);
+
+    // ---------------- Actions ----------------
+    btnBook.addActionListener(e->{
+        String name = tfName.getText().trim();
+        if(name.isEmpty()){ JOptionPane.showMessageDialog(f,"Enter patient name."); return; }
+        String contact = tfContact.getText().trim();
+        if(contact.isEmpty()){ JOptionPane.showMessageDialog(f,"Enter contact."); return; }
+        int age = (Integer) spAge.getValue();
+        String doctor = (String) cbDoctor.getSelectedItem();
+        String date = new SimpleDateFormat("yyyy-MM-dd").format((Date)spDate.getValue());
+        String time = (String) cbTime.getSelectedItem();
+        String symptoms = taSymptoms.getText().trim();
+        String id = "APPT-"+System.currentTimeMillis();
+        apptModel.addRow(new Object[]{id, name, age, contact, doctor, date, time, "Pending", symptoms});
+        tfName.setText(""); tfContact.setText(""); taSymptoms.setText(""); spAge.setValue(30);
+        JOptionPane.showMessageDialog(f,"Appointment created (Pending).");
+    });
+
+    btnBack.addActionListener(e->f.dispose());
+}
+
+
+    // ---------------- Cancelling Page (REDESIGNED) ----------------
+    private void openCancellingPage(){
+        JFrame f = new JFrame("Appointment Cancelling"); f.setSize(1000,540); f.setLocationRelativeTo(this); f.getContentPane().setBackground(BG);
+        JPanel main = new RoundedPanel(12,PANEL); main.setLayout(new BorderLayout(12,12)); main.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
+
+        JLabel heading = new JLabel("Cancel Appointments"); heading.setFont(new Font("SansSerif",Font.BOLD,20)); heading.setForeground(LIGHT);
+        JLabel sub = new JLabel("Select an appointment from the list and cancel it. This removes it permanently.", SwingConstants.RIGHT);
+        sub.setForeground(new Color(190,190,190));
+        JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false); top.add(heading,BorderLayout.WEST); top.add(sub,BorderLayout.EAST);
+        main.add(top, BorderLayout.NORTH);
+
+        JTable table = new JTable(apptModel);
+        styleAppointmentTable(table);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        main.add(scroll,BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.setOpaque(false);
+        JButton btnCancel = new JButton("\u2716 Cancel Selected Appointment"); btnCancel.setBackground(new Color(200,60,60)); btnCancel.setForeground(Color.WHITE); btnCancel.setFocusPainted(false);
+        JButton btnBack = new JButton("Back"); btnBack.setBackground(new Color(100,100,100)); btnBack.setForeground(Color.WHITE);
+        actions.add(btnBack); actions.add(btnCancel);
+        main.add(actions, BorderLayout.SOUTH);
+
+        f.add(main); f.setVisible(true);
+
+        btnCancel.addActionListener(e->{
+            int selectedRow = table.getSelectedRow();
+            if(selectedRow == -1){
+                JOptionPane.showMessageDialog(f, "Select an appointment to cancel.");
+                return;
+            }
+            // show details in confirm dialog for clarity
+            String id = (String) apptModel.getValueAt(selectedRow,0);
+            String name = (String) apptModel.getValueAt(selectedRow,1);
+            String doc = (String) apptModel.getValueAt(selectedRow,4);
+            String date = (String) apptModel.getValueAt(selectedRow,5);
+            String time = (String) apptModel.getValueAt(selectedRow,6);
+
+            int confirm = JOptionPane.showConfirmDialog(f,
+                    "<html>Cancel appointment?<br><b>"+id+"</b> - "+name+" with "+doc+" on "+date+" ("+time+")</html>",
+                    "Confirm Cancel", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if(confirm == JOptionPane.YES_OPTION){
+                apptModel.removeRow(selectedRow);
+                JOptionPane.showMessageDialog(f, "Appointment cancelled.");
+            }
+        });
+
+        btnBack.addActionListener(e->f.dispose());
+    }
+
+    // ---------------- Accept Page (REDESIGNED) ----------------
+    private void openAcceptPage(){
+        JFrame f = new JFrame("Accept Appointment"); f.setSize(1000,540); f.setLocationRelativeTo(this); f.getContentPane().setBackground(BG);
+        JPanel main = new RoundedPanel(12,PANEL); main.setLayout(new BorderLayout(12,12)); main.setBorder(BorderFactory.createEmptyBorder(12,12,12,12));
+
+        JLabel heading = new JLabel("Accept Appointment Requests"); heading.setFont(new Font("SansSerif",Font.BOLD,20)); heading.setForeground(LIGHT);
+        JLabel note = new JLabel("Only pending appointments can be accepted. Accepted ones will show status.", SwingConstants.RIGHT);
+        note.setForeground(new Color(190,190,190));
+        JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false); top.add(heading,BorderLayout.WEST); top.add(note,BorderLayout.EAST);
+        main.add(top, BorderLayout.NORTH);
+
+        JTable table = new JTable(apptModel);
+        styleAppointmentTable(table);
+        JScrollPane scroll = new JScrollPane(table);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        main.add(scroll,BorderLayout.CENTER);
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.setOpaque(false);
+        JButton btnAccept = new JButton("\u2714 Accept Selected Appointment"); btnAccept.setBackground(new Color(60,180,120)); btnAccept.setForeground(Color.WHITE); btnAccept.setFocusPainted(false);
+        JButton btnBack = new JButton("Back"); btnBack.setBackground(new Color(100,100,100)); btnBack.setForeground(Color.WHITE);
+        actions.add(btnBack); actions.add(btnAccept);
+        main.add(actions, BorderLayout.SOUTH);
+
+        f.add(main); f.setVisible(true);
+
+        btnAccept.addActionListener(e->{
+            int selectedRow = table.getSelectedRow();
+            if(selectedRow == -1){
+                JOptionPane.showMessageDialog(f, "Select an appointment to accept.");
+                return;
+            }
+            if(apptModel.getValueAt(selectedRow, 7).equals("Pending")){
+                int confirm = JOptionPane.showConfirmDialog(f,
+                        "Mark this appointment as Accepted?", "Confirm Accept", JOptionPane.YES_NO_OPTION);
+                if(confirm == JOptionPane.YES_OPTION) {
+                    apptModel.setValueAt("Accepted", selectedRow, 7);
+                    JOptionPane.showMessageDialog(f, "Appointment accepted.");
+                }
+            } else {
+                JOptionPane.showMessageDialog(f, "This appointment is not pending.");
+            }
+        });
+
+        btnBack.addActionListener(e->f.dispose());
+    }
+
+    // ---------------- Helper Methods ----------------
+    private String[] getDoctorNames(){
+        String[] names = new String[DOCTORS.length];
+        for(int i=0;i<DOCTORS.length;i++) names[i] = DOCTORS[i].name;
+        return names;
+    }
+
+    private static Color brighten(Color c, float factor){
+        int r = (int)Math.min(c.getRed() + 255*factor,255);
+        int g = (int)Math.min(c.getGreen() + 255*factor,255);
+        int b = (int)Math.min(c.getBlue() + 255*factor,255);
+        return new Color(r,g,b);
+    }
+
+    private static Color darken(Color c, float factor){
+        int r = (int)(c.getRed() * factor);
+        int g = (int)(c.getGreen() * factor);
+        int b = (int)(c.getBlue() * factor);
+        return new Color(r,g,b);
+    }
+
+    private String getInitials(String name){
+        String[] parts = name.split(" ");
+        String initials = "";
+        for(String p : parts){
+            if(!p.isEmpty()) initials += p.charAt(0);
+        }
+        return initials.toUpperCase();
+    }
+
+    private Color inferColorFromName(String name){
+        int hash = Math.abs(name.hashCode());
+        int r = (hash & 0xFF0000) >> 16;
+        int g = (hash & 0x00FF00) >> 8;
+        int b = hash & 0x0000FF;
+        return new Color((r+50)%256,(g+50)%256,(b+50)%256);
+    }
+
+    private ImageIcon createAvatarIcon(String initials, Color bg, int size){
+        BufferedImage img = new BufferedImage(size,size,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(bg); g.fillOval(0,0,size,size);
+        g.setColor(Color.WHITE); g.setFont(new Font("SansSerif",Font.BOLD,size/2));
+        FontMetrics fm = g.getFontMetrics(); int w = fm.stringWidth(initials); int h = fm.getAscent();
+        g.drawString(initials,(size-w)/2,(size+h)/2-4);
+        g.dispose();
+        return new ImageIcon(img);
+    }
+
+    // A helper to style the appointment tables consistently
+    private void styleAppointmentTable(JTable table){
+        table.setFillsViewportHeight(true);
+        table.setRowHeight(34);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setShowGrid(false);
+        table.setIntercellSpacing(new Dimension(0,0));
+        table.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        table.setForeground(Color.WHITE);
+        table.setBackground(new Color(45,48,54));
+        table.setSelectionBackground(brighten(ACCENT,0.15f));
+        table.setSelectionForeground(Color.BLACK);
+
+        JTableHeader th = table.getTableHeader();
+        th.setDefaultRenderer(new HeaderRenderer());
+        th.setReorderingAllowed(false);
+        th.setResizingAllowed(true);
+        th.setFont(new Font("SansSerif", Font.BOLD, 13));
+        th.setBackground(new Color(34,36,40));
+        th.setForeground(Color.WHITE);
+
+        // status cell renderer for colored badges
+        table.getColumnModel().getColumn(7).setCellRenderer(new StatusRenderer());
+        // symptoms column wrap (render as truncated text)
+        table.getColumnModel().getColumn(8).setCellRenderer(new TruncateRenderer(30));
+    }
+
+    // Renderers
+    class HeaderRenderer extends DefaultTableCellRenderer {
+        HeaderRenderer(){
+            setHorizontalAlignment(CENTER);
+            setOpaque(true);
+            setBorder(BorderFactory.createEmptyBorder(6,6,6,6));
+        }
+        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col){
+            super.getTableCellRendererComponent(table,value,isSelected,hasFocus,row,col);
+            setBackground(new Color(34,36,40));
+            setForeground(Color.WHITE);
+            setFont(new Font("SansSerif", Font.BOLD, 13));
+            return this;
+        }
+    }
+
+    class StatusRenderer extends DefaultTableCellRenderer {
+        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col){
+            JLabel label = new JLabel();
+            String s = (value==null) ? "" : value.toString();
+            label.setOpaque(true);
+            label.setBorder(BorderFactory.createEmptyBorder(4,10,4,10));
+            label.setFont(new Font("SansSerif", Font.BOLD, 12));
+            if(s.equalsIgnoreCase("Pending")){
+                label.setText("\u23F3 Pending"); // hourglass
+                label.setBackground(new Color(255,220,120));
+                label.setForeground(Color.DARK_GRAY);
+            } else if(s.equalsIgnoreCase("Accepted")){
+                label.setText("\u2714 Accepted"); // check
+                label.setBackground(new Color(140,230,160));
+                label.setForeground(Color.DARK_GRAY);
+            } else {
+                label.setText(s);
+                label.setBackground(new Color(200,200,200));
+                label.setForeground(Color.DARK_GRAY);
+            }
+            if(isSelected){
+                label.setBackground(brighten((Color)label.getBackground(), 0.08f));
+            }
+            return label;
+        }
+    }
+
+    class TruncateRenderer extends DefaultTableCellRenderer {
+        private int max;
+        TruncateRenderer(int maxChars){ this.max = maxChars; }
+        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int col){
+            String s = value==null ? "" : value.toString();
+            String display = s.length()>max ? s.substring(0,max-3)+"..." : s;
+            super.getTableCellRendererComponent(table, display, isSelected, hasFocus, row, col);
+            setToolTipText(s);
+            setOpaque(true);
+            setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
+            return this;
+        }
+    }
+
+    // ---------------- Classes ----------------
+    class Doctor{
+        String name,specialization,experience,certifications;
+        Doctor(String name,String spec,String exp,String cert){
+            this.name=name; this.specialization=spec; this.experience=exp; this.certifications=cert;
+        }
+    }
+
+    class RoundedPanel extends JPanel{
+        private int radius; private Color bg;
+        RoundedPanel(int r, Color c){ super(); radius=r; bg=c; setOpaque(false); }
+        @Override protected void paintComponent(Graphics g){
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(bg);
+            g2.fillRoundRect(0,0,getWidth(),getHeight(),radius,radius);
+            super.paintComponent(g);
+        }
+    }
+
+    class RoundedBorder extends AbstractBorder{
+        private int radius; private Color color;
+        RoundedBorder(int r, Color c){ radius=r; color=c; }
+        @Override public void paintBorder(Component c, Graphics g, int x, int y, int width, int height){
+            Graphics2D g2 = (Graphics2D) g;
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setColor(color);
+            g2.drawRoundRect(x,y,width-1,height-1,radius,radius);
+        }
+    }
+
+    // ---------------- Main ----------------
+    public static void main(String[] args){
+        SwingUtilities.invokeLater(()->{
+            DoctorAppointmentSystem app = new DoctorAppointmentSystem();
+            app.setVisible(true);
+        });
+    }
+}
